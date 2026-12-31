@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: validate project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python launcher
+        run: python -m py_compile start.py
+
+      - name: Check POSIX launchers
+        run: bash -n start.sh start.command
+
+      - name: Check Windows launcher
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          text = Path('start.bat').read_text(encoding='utf-8')
+          required = ('py -3 --version', 'python --version', '%~dp0start.py', 'exit /b')
+          missing = [item for item in required if item not in text]
+          if missing:
+              raise SystemExit(f'missing start.bat markers: {missing}')
+          PY
+
+      - name: Check browser JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('rasterpdf.html').read_text(encoding='utf-8')
+          match = re.search(r'<script>\s*([\s\S]*?)\s*</script>', html)
+          if not match:
+              raise SystemExit('inline browser script not found')
+          Path('/tmp/rasterpdf.js').write_text(match.group(1), encoding='utf-8')
+          PY
+          node --check /tmp/rasterpdf.js
+
+      - name: Check Compose files
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.ghcr.yml config --quiet
+
+      - name: Build Docker image
+        run: docker build --tag rasterpdf:ci .

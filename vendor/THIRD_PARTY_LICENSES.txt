@@ -1,0 +1,13 @@
+Third-party notices
+
+PDF.js
+- Package: pdfjs-dist 3.11.174 browser build
+- Files: vendor/pdf.min.js, vendor/pdf.worker.min.js, vendor/cmaps/, vendor/standard_fonts/
+- License: Apache License 2.0
+- Project: https://github.com/mozilla/pdf.js
+
+pdf-lib
+- Package: pdf-lib 1.17.1 browser build
+- File: vendor/pdf-lib.min.js
+- License: MIT License
+- Project: https://github.com/Hopding/pdf-lib
